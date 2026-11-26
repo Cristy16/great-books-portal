@@ -1115,6 +1115,239 @@
     return `<svg class="vx" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${b}</svg>`;
   }
 
+  /* ======================================================================
+     STORY MODE — characters and backdrops (all original designs)
+     ====================================================================== */
+  // Body templates: c crown · h hair · s skin · e eyes · B beard/chin · m mouth
+  // r/R garment and its shade · g belt or trim · p legs · o shoes · k staff.
+  // A key missing from a palette is left transparent; B falls back to skin.
+  const BODY = {
+    robe: [
+      '...c.c.c...k', '...ccccc...k', '..hhhhhhh..k', '..hssssshh.k', '..sesssesh.k', '..sssssssh.k',
+      '..sBBmBBs..k', '...BBBBB...k', '.rrrrrrrrr.k', 'rrrrrrrrrrsk', 'rrRggggRrr.k', '.rRrrrrRr..k',
+      '.rRrrrrRr..k', '.rRrrrrRr..k', '.rrrrrrrr..k', 'rrrrrrrrrr.k', '.oo....oo..k'
+    ],
+    tunic: [
+      '...c.c.c...k', '...ccccc...k', '..hhhhhhh..k', '..hssssshh.k', '..sesssesh.k', '..sssssssh.k',
+      '..sBBmBBs..k', '...BBBBB...k', '.rrrrrrrrr.k', 'rrrrrrrrrrsk', 'rrRrrrrRrr.k', 'srggggggrr.k',
+      '..rrrrrrr..k', '..ppp.ppp..k', '..ppp.ppp..k', '..ppp.ppp..k', '..ooo.ooo..k'
+    ],
+    dress: [
+      '...c.c.c....', '...ccccc....', '..hhhhhhh...', '.hhssssshh..', '.hsesssesh..', '.hsssssssh..',
+      '.hhssmsshh..', '.hh.sss.hh..', '.hrrrrrrrh..', 'rrrrrrrrrrr.', 'srrggggrrrs.', '.rrRrrRrr...',
+      '.rrRrrRrr...', 'rrrRrrRrrr..', 'rrrRrrRrrr..', 'rrrrrrrrrrr.', '.oo....oo...'
+    ],
+    child: [
+      '..hhhhhh....', '.hhhhhhhh...', '.hssssssh...', '.sesssses...', '.ssssssss...', '..ssmsss....',
+      '..rrrrrr....', '.rrrrrrrr...', 'srrrrrrrrs..', '..rrrrrr....', '..pp..pp....', '..pp..pp....', '..oo..oo....'
+    ]
+  };
+  const SKIN = '#E2B98A', SKIN2 = '#C99A70', EYE = '#2B2B2B', MOUTH = '#B0624A', GOLD = '#E9B949', STAFF = '#8A5E37';
+  const CAST = {
+    oedipus:   { t: 'robe',  pal: { c: GOLD, h: '#3B2A20', s: SKIN, e: EYE, m: MOUTH, r: '#5B3F7A', R: '#47305F', g: GOLD, o: '#4A2E1A' } },
+    oedipusBlind: { t: 'robe', pal: { h: '#3B2A20', s: SKIN, e: '#8A2B2B', m: MOUTH, r: '#5B3F7A', R: '#47305F', g: '#8A7A6A', o: '#4A2E1A', k: STAFF } },
+    jocasta:   { t: 'dress', pal: { c: GOLD, h: '#2B1D16', s: SKIN, e: EYE, m: MOUTH, r: '#8E2B3A', R: '#6E1F2B', g: GOLD, o: '#4A2E1A' } },
+    creon:     { t: 'robe',  pal: { h: '#8A8A8A', B: '#9A9A9A', s: SKIN, e: EYE, m: MOUTH, r: '#3D6C9F', R: '#2F5A88', g: '#C9CDD2', o: '#4A2E1A' } },
+    priest:    { t: 'robe',  pal: { h: '#EDEDED', B: '#E4E4E4', s: SKIN2, e: EYE, r: '#F0EBDD', R: '#D5CCB8', g: '#B8862F', o: '#6E4A2B', k: STAFF } },
+    messenger: { t: 'tunic', pal: { h: '#5A3A22', s: SKIN2, e: EYE, m: MOUTH, r: '#B57A4E', R: '#9A6640', g: '#6E4A2B', p: SKIN2, o: '#6E4A2B', k: STAFF } },
+    shepherd:  { t: 'tunic', pal: { h: '#E4E4E4', B: '#D6D6D6', s: SKIN2, e: EYE, r: '#8C8F9C', R: '#747886', g: '#5A3A22', p: SKIN2, o: '#5A3A22', k: STAFF } },
+    gawain:    { t: 'tunic', pal: { h: '#C9A26A', s: SKIN, e: EYE, m: MOUTH, r: '#B5473A', R: '#8E3529', g: GOLD, p: '#A7ADB5', o: '#4A2E1A' } },
+    lady:      { t: 'dress', pal: { h: '#E9C77B', s: '#F2C9A0', e: EYE, m: '#C0505A', r: '#C2557A', R: '#9E3F60', g: GOLD, o: '#6E1F2B' } },
+    bertilak:  { t: 'tunic', pal: { h: '#A0522D', B: '#A0522D', s: SKIN, e: EYE, r: '#6B8E23', R: '#556F1C', g: '#B8862F', p: '#5A3A22', o: '#3B2414' } },
+    arthur:    { t: 'robe',  pal: { c: GOLD, h: '#6B4426', B: '#6B4426', s: SKIN, e: EYE, r: '#2F5A98', R: '#244A7C', g: GOLD, o: '#3B2414' } },
+    guide:     { t: 'tunic', pal: { h: '#5A3A22', s: SKIN2, e: EYE, m: MOUTH, r: '#7A6A55', R: '#5E5040', g: '#3B2A20', p: '#5E5040', o: '#3B2414', k: STAFF } },
+    gulliver:  { t: 'tunic', pal: { h: '#8A6A4A', s: SKIN, e: EYE, m: MOUTH, r: '#2F5A98', R: '#244A7C', g: GOLD, p: '#8C8F9C', o: '#2B2B2B' } },
+    emperor:   { t: 'robe',  pal: { c: GOLD, h: '#5A3A22', s: SKIN, e: EYE, m: MOUTH, r: '#C0392B', R: '#962D22', g: GOLD, o: '#3B2414', k: '#E9B949' } },
+    reldresal: { t: 'robe',  pal: { h: '#2B2B2B', s: SKIN, e: EYE, m: MOUTH, r: '#4F7FB8', R: '#3C679C', g: '#F0E2C8', o: '#3B2414' } },
+    flimnap:   { t: 'tunic', pal: { h: '#2B2B2B', s: SKIN, e: EYE, m: MOUTH, r: '#3A7330', R: '#2E5C26', g: GOLD, p: '#F0E2C8', o: '#2B2B2B' } },
+    santiago:  { t: 'tunic', pal: { h: '#EDEDED', B: '#D0D0D0', s: '#B8865A', e: EYE, r: '#7FA7C9', R: '#6A90B0', g: '#6E4A2B', p: '#C2A878', o: '#B8865A' } },
+    manolin:   { t: 'child', pal: { h: '#2B1D16', s: '#C99A70', e: EYE, m: MOUTH, r: '#E9E2CF', p: '#5A6B8A', o: '#C99A70' } },
+    narrator:  null
+  };
+  Object.assign(SPR, {
+    shark: {
+      rows: [
+        '.........ff...........', '........fff...........', '.......ffff.......t...', '..ggggggggggggggggtt..',
+        '.gggegggggggggggggtt..', 'gwwwwwgggggggggggttt..', '.wTwTwwLLLLLLLLLg..tt.', '..wwwwLLLLLLLL.....t..'
+      ],
+      pal: { f: '#6F7E8C', g: '#7E8C99', t: '#6F7E8C', e: '#1E1E1E', w: '#B9C4CE', T: '#FFFFFF', L: '#D6DEE6' }
+    },
+    anchor: {
+      rows: ['...ooo...', '...o.o...', '...ooo...', 'ooooooooo', '....o....', '....o....', 'o...o...o', 'oo..o..oo', '.ooooooo.'],
+      pal: { o: '#4A5568' }
+    },
+    girdle: {
+      rows: ['gg........', 'gGgg......', '.gGGgg....', '..ggGGgg..', '....ggGGgy', '......ggyy', '.......y.y'],
+      pal: { g: '#2F6B3A', G: '#5FA35A', y: GOLD }
+    },
+    scroll: {
+      rows: ['.pppppppp.', 'pwwwwwwwwp', '.wllllllw.', '.wwwwwwww.', '.wllllllw.', '.wwwwwwww.', 'pwwwwwwwwp', '.pppppppp.'],
+      pal: { p: '#B8862F', w: '#F3EAD6', l: '#8A7A6A' }
+    }
+  });
+  function castDef(name) {
+    if (SPR[name]) return SPR[name];
+    const c = CAST[name];
+    if (!c) return null;
+    return { rows: BODY[c.t], pal: Object.assign({ B: c.pal.s }, c.pal) };
+  }
+  /** A character portrait as a standalone SVG. */
+  function figure(name, cls = '') {
+    const def = castDef(name);
+    if (!def) return '';
+    return `<svg class="vx-figure ${cls}" viewBox="0 0 ${def.rows[0].length} ${def.rows.length}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${sprite(def, 0, 0, 1)}</svg>`;
+  }
+
+  /* ---------- story backdrops (480×270) ---------- */
+  function bricks(x0, y0, w, h, base, line, bw = 24, bh = 12) {
+    let s = rect(x0, y0, w, h, base);
+    for (let y = y0, row = 0; y < y0 + h; y += bh, row++) {
+      s += rect(x0, y + bh - 1, w, 1, line);
+      for (let x = x0 + (row % 2 ? bw / 2 : 0); x < x0 + w; x += bw) s += rect(x, y, 1, bh - 1, line);
+    }
+    return s;
+  }
+  function checker(x0, y0, w, h, a, b, t = 20) {
+    let s = rect(x0, y0, w, h, a);
+    for (let y = y0, j = 0; y < y0 + h; y += t / 2, j++) for (let x = x0 + (j % 2) * t; x < x0 + w; x += t * 2) s += rect(x, y, t, t / 2, b);
+    return s;
+  }
+  function column(x, top, bottom, light, shade) {
+    return rect(x - 4, top, 32, 10, light) + rect(x, top + 10, 24, bottom - top - 20, light) +
+      rect(x + 16, top + 10, 8, bottom - top - 20, shade) + rect(x + 6, top + 10, 2, bottom - top - 20, shade) +
+      rect(x - 4, bottom - 10, 32, 10, light) + rect(x - 4, bottom - 3, 32, 3, shade);
+  }
+  function banner(x, y, color, trim) {
+    return rect(x, y, 30, 56, color) + rect(x, y, 30, 4, trim) + poly(`${x},${y + 56} ${x + 15},${y + 46} ${x + 30},${y + 56} ${x + 30},${y + 66} ${x + 15},${y + 58} ${x},${y + 66}`, color) + sprite(SPR.star, x + 4, y + 16, 2);
+  }
+  function torchAt(x, y) { return sprite(SPR.torch, x, y, 3, { cls: 'vx-flicker' }) + glow('g' + (++uid), x + 4, y + 4, 26, '#FFB547', 0.45); }
+  function snowfall(W, H, n, seed, ox = 0, oy = 0) {
+    let s = '';
+    for (let i = 0; i < n; i++) s += rect(ox + Math.floor(hash(i, seed, 1) * W), oy + Math.floor(hash(i, seed, 2) * H), 2, 2, '#FFFFFF', ' opacity=".8"');
+    return s;
+  }
+  const BACKDROPS = {
+    palace() {
+      const W = 480, H = 270;
+      let b = bricks(0, 0, W, 190, '#E4DCCB', 'rgba(120,100,70,.18)', 32, 16);
+      b += rect(0, 0, W, 18, '#CBBFA8') + rect(0, 18, W, 4, '#B8862F');
+      [40, 160, 296, 416].forEach((x) => { b += column(x, 22, 190, '#F6F1E7', '#C9BFAB'); });
+      [[96, '#5B3F7A'], [352, '#5B3F7A']].forEach(([x, c]) => { b += rect(x, 22, 34, 120, c) + rect(x, 142, 34, 8, '#B8862F') + rect(x + 14, 22, 6, 120, '#47305F'); });
+      b += torchAt(232, 70);
+      b += rect(200, 120, 80, 70, '#CBBFA8') + rect(196, 116, 88, 8, '#F6F1E7') + glow('g' + (++uid), 240, 112, 40, '#C9C1B0', 0.5);
+      b += checker(0, 190, W, 80, '#D9CFBB', '#B9AC95');
+      return { W, H, body: b };
+    },
+    crossroads() {
+      const W = 480, H = 270, id = 'vx' + (++uid);
+      let b = skyGrad(id, W, H, '#E9B98A', '#F6E2AE');
+      b += sprite(SPR.sun, 380, 40, 5, { pal: { y: '#F29A5B', Y: '#FFC58A' } });
+      b += ridge(W, 150, 70, 0.02, 1.2, '#B79A7A') + ridge(W, 170, 40, 0.035, 0.4, '#9C8466');
+      b += rect(0, 170, W, 100, '#C2BC72');
+      b += poly('210,270 270,270 250,170 230,170', '#E2C08A') + poly('230,190 250,190 60,270 0,270 0,262', '#E2C08A') + poly('230,190 250,190 480,262 480,270 420,270', '#E2C08A');
+      b += rect(232, 160, 16, 26, '#A7ADB5') + rect(230, 156, 20, 6, '#C9CDD2');
+      for (let i = 0; i < 18; i++) b += rect(Math.floor(hash(i, 3, 3) * W), 180 + Math.floor(hash(i, 4, 4) * 90), 6, 3, '#ABA457');
+      return { W, H, body: b };
+    },
+    hall() {
+      const W = 480, H = 270;
+      let b = bricks(0, 0, W, 200, '#8A9099', 'rgba(30,35,45,.25)', 28, 14);
+      [[70, 40], [370, 40]].forEach(([x, y]) => { b += rect(x, y, 44, 70, '#3D4652') + rect(x + 4, y + 4, 36, 62, '#CFE3F4') + rect(x + 21, y + 4, 2, 62, '#3D4652') + rect(x + 4, y + 34, 36, 2, '#3D4652') + snowfall(36, 62, 6, x, x + 4, y + 4); });
+      b += banner(150, 24, '#B5473A', GOLD) + banner(300, 24, '#2F5A98', GOLD);
+      b += rect(196, 96, 88, 104, '#4A5058') + rect(206, 120, 68, 80, '#2B2B2B') + rect(214, 168, 52, 32, '#FF8A2A', ' class="vx-flicker"') + rect(224, 160, 32, 16, '#FFD866', ' class="vx-flicker"') + glow('g' + (++uid), 240, 180, 70, '#FFB547', 0.5);
+      b += torchAt(130, 110) + torchAt(342, 110);
+      b += checker(0, 200, W, 70, '#6E5F4A', '#5E5040');
+      b += rect(20, 218, 440, 14, '#8A5E37') + rect(20, 232, 440, 6, '#6E4A2B') + rect(40, 238, 10, 32, '#6E4A2B') + rect(430, 238, 10, 32, '#6E4A2B');
+      [80, 150, 330, 400].forEach((x, i) => { b += rect(x, 208, 14, 10, i % 2 ? '#E9B949' : '#C9CDD2'); });
+      return { W, H, body: b };
+    },
+    chamber() {
+      const W = 480, H = 270;
+      let b = rect(0, 0, W, 210, '#8A5E37');
+      for (let x = 0; x < W; x += 24) b += rect(x, 0, 1, 210, 'rgba(40,20,5,.25)');
+      b += rect(330, 40, 90, 90, '#3B2414') + rect(336, 46, 78, 78, '#F6D9B8') + rect(374, 46, 2, 78, '#3B2414') + rect(336, 84, 78, 2, '#3B2414') + snowfall(78, 78, 7, 9, 336, 46);
+      b += rect(30, 20, 200, 20, '#9E3F60') + rect(30, 40, 30, 160, '#C2557A') + rect(200, 40, 30, 160, '#C2557A');
+      b += rect(52, 140, 160, 50, '#F3EAD6') + rect(52, 160, 160, 40, '#B5473A') + rect(52, 160, 160, 4, GOLD) + rect(46, 120, 12, 90, '#6E4A2B') + rect(206, 120, 12, 90, '#6E4A2B') + rect(60, 144, 40, 16, '#FFFFFF');
+      b += rect(0, 210, W, 60, '#6E4A2B');
+      for (let x = 0; x < W; x += 40) b += rect(x, 210, 1, 60, 'rgba(0,0,0,.2)');
+      b += rect(270, 214, 120, 40, '#2F5D9A') + rect(274, 218, 112, 32, '#4F7FB8');
+      return { W, H, body: b };
+    },
+    chapel() {
+      const W = 480, H = 270, id = 'vx' + (++uid);
+      let b = skyGrad(id, W, H, '#9FB3C8', '#E3EBF2');
+      b += ridge(W, 140, 80, 0.02, 2, '#C7D3DE') + ridge(W, 160, 50, 0.04, 1, '#AFC0CF');
+      b += rect(0, 196, W, 74, '#F4F8FC') + rect(0, 196, W, 4, '#D6E1EC');
+      b += poly('150,198 180,150 220,128 260,128 300,150 330,198', '#4F7F55') + poly('180,150 220,128 260,128 300,150 290,160 190,160', '#6A9B6A') + rect(222, 162, 36, 36, '#1E2A22') + rect(226, 166, 28, 32, '#0F1712');
+      [[40, 1], [90, 0], [390, 1], [440, 0]].forEach(([x, big]) => {
+        const h = big ? 110 : 80;
+        for (let i = 0; i < 5; i++) b += rect(x - (5 - i) * 6, 196 - h + i * (h / 6) + 10, (5 - i) * 12 + 6, h / 6, i % 2 ? '#30633B' : '#3D7A4A');
+        b += rect(x - 2, 186, 10, 12, '#6E4A2B');
+      });
+      b += `<g class="vx-snow">${snowfall(W, 200, 40, 5)}</g>`;
+      return { W, H, body: b };
+    },
+    court() {
+      const W = 480, H = 270, id = 'vx' + (++uid);
+      let b = skyGrad(id, W, H, '#86C6FA', '#D6EEFF');
+      b += cloud(30, 30, 3, 30, -2) + cloud(300, 18, 4, 34, -10);
+      b += ridge(W, 150, 40, 0.03, 0.4, '#A6D3BF') + rect(0, 150, W, 120, '#86C96F');
+      for (let i = 0; i < 26; i++) b += rect(Math.floor(hash(i, 1, 7) * W), 160 + Math.floor(hash(i, 2, 7) * 100), 8, 3, '#6BAF5D');
+      // a tiny palace, seen by a giant
+      b += rect(190, 112, 100, 38, '#E6DFD0') + rect(190, 104, 100, 8, '#C25E45');
+      [186, 218, 250, 282].forEach((x) => { b += rect(x, 92, 12, 58, '#E6DFD0') + rect(x - 2, 86, 16, 8, '#C25E45'); });
+      b += rect(232, 130, 16, 20, '#5A3A22') + rect(238, 70, 2, 18, '#4A2E1A') + sprite(SPR.pennant, 240, 70, 2);
+      [[80, 140], [120, 158], [340, 150], [380, 166], [410, 140], [150, 180]].forEach(([x, y]) => { b += sprite(SPR.tinyHouse, x, y, 3); });
+      for (let i = 0; i < 40; i++) {
+        const x = 120 + Math.floor(hash(i, 9, 9) * 240), y = 160 + Math.floor(hash(i, 8, 8) * 40);
+        b += rect(x, y, 2, 4, ['#C0392B', '#2F5A98', '#E9B949', '#3A7330'][i % 4]) + rect(x, y - 2, 2, 2, SKIN);
+      }
+      return { W, H, body: b };
+    },
+    harbour() {
+      const W = 480, H = 270, id = 'vx' + (++uid);
+      let b = skyGrad(id, W, H, '#8FC9F2', '#E3F3FF');
+      b += cloud(60, 26, 3, 28, -4, false) + ridge(W, 120, 30, 0.03, 2.5, '#9DB8A8');
+      b += rect(0, 120, W, 150, '#4497CB') + rect(0, 150, W, 120, '#3A86B8');
+      for (let x = 0; x < W; x += 30) b += rect(x + ((x / 30) % 2) * 10, 136 + ((x / 30) % 3) * 30, 14, 2, '#BFE8FF');
+      for (let i = 0; i < 9; i++) b += sprite(SPR.ship, 250 + (i % 5) * 42, 110 + Math.floor(i / 5) * 26 + (i % 2) * 6, 3);
+      b += rect(0, 200, 170, 70, '#F6E2AE') + rect(0, 196, 150, 6, '#EBCF8E');
+      b += sprite(SPR.tinyHouse, 30, 176, 4) + sprite(SPR.tinyHouse, 80, 182, 3);
+      return { W, H, body: b };
+    },
+    shack() {
+      const W = 480, H = 270;
+      let b = rect(0, 0, W, 270, '#C49A4E');
+      for (let x = 0; x < W; x += 12) b += rect(x, 0, 2, 200, 'rgba(110,70,20,.25)');
+      b += poly('0,0 480,0 480,30 0,30', '#A57F3C');
+      for (let x = 0; x < W; x += 16) b += rect(x, 24, 8, 12, '#D9B56A');
+      b += rect(300, 60, 110, 80, '#6E4A2B') + rect(306, 66, 98, 68, '#86C5EE') + rect(306, 108, 98, 26, '#3E8CC2') + sprite(SPR.sun, 370, 74, 3, { pal: { y: '#FFD07A', Y: '#FFE9B0' } });
+      b += rect(120, 60, 46, 58, '#6E4A2B') + rect(124, 64, 38, 50, '#E9E2CF') + rect(136, 72, 14, 18, '#C0392B') + rect(140, 90, 6, 16, '#C0392B');
+      b += rect(0, 200, W, 70, '#8A6A4A');
+      b += rect(30, 186, 200, 24, '#E9E2CF') + rect(30, 186, 200, 4, '#C9C1B0');
+      for (let x = 40; x < 230; x += 22) b += rect(x, 192, 14, 2, '#8A8A8A');
+      b += rect(270, 210, 60, 26, '#6E4A2B') + rect(280, 196, 20, 14, '#B5523B');
+      return { W, H, body: b };
+    },
+    seaNight() {
+      const W = 480, H = 270, id = 'vx' + (++uid);
+      let b = skyGrad(id, W, H, '#0F1E3A', '#2A3F6E');
+      for (let i = 0; i < 50; i++) b += rect(Math.floor(hash(i, 2, 5) * W), Math.floor(hash(i, 3, 5) * 140), 2, 2, '#F9FAFB', ` opacity="${(0.4 + hash(i, 4, 5) * 0.6).toFixed(2)}"`);
+      b += sprite(SPR.moon, 380, 30, 4);
+      b += rect(0, 160, W, 110, '#1B3A5C') + rect(0, 200, W, 70, '#16304D');
+      for (let x = 0; x < W; x += 28) b += rect(x + ((x / 28) % 2) * 10, 168 + ((x / 28) % 3) * 24, 14, 2, '#4F7FB8');
+      b += sprite(SPR.skiff, 40, 128, 3);
+      return { W, H, body: b };
+    }
+  };
+  /** A backdrop by name: a story room above, or any landing-page scene. */
+  function backdrop(name) {
+    const fn = BACKDROPS[name] || SCENES[name];
+    if (!fn) return '';
+    const { W, H, body } = fn();
+    return `<svg class="vx" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${body}</svg>`;
+  }
+
   /* ---------- public API ---------- */
   function render(name, label, decorative) {
     const fn = SCENES[name];
@@ -1131,5 +1364,9 @@
     return `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${sprite(d, 0, 0, 1)}</svg>`;
   }
 
-  window.VX = { render, icon, fishing, scenes: Object.keys(SCENES), pals: { gawain: GAWAIN_PAL, oedipus: OEDIPUS_PAL } };
+  window.VX = {
+    render, icon, fishing, figure, backdrop,
+    scenes: Object.keys(SCENES), backdrops: Object.keys(BACKDROPS), cast: Object.keys(CAST),
+    pals: { gawain: GAWAIN_PAL, oedipus: OEDIPUS_PAL }
+  };
 })();

@@ -1,13 +1,17 @@
 # Great Books: Interactive Literary Archive
 
-A static website about four works of literature. Each work is a voxel "world" with a **literary database** and a **mini-game**:
+A static website about four works of literature. Each work is a voxel "world" with a **literary database** (Section A) and a full-screen **Story Mode** (Section B). Story Mode is a playable retelling of the tale with scenes, dialogue, choices and several endings, and it includes the book's mini-game as a challenge:
 
-| World | Work | Mini-game |
-|---|---|---|
-| Thebes | *Oedipus Rex*, Sophocles (c. 429 BCE) | The Riddle of the Sphinx |
-| Camelot | *Sir Gawain and the Green Knight*, the Pearl Poet (late 14th c.) | The Chivalry Trial |
-| Lilliput | *Gulliver's Travels*, Jonathan Swift (1726) | Diplomat in Lilliput |
-| The Gulf Stream | *The Old Man and the Sea*, Ernest Hemingway (1952) | Battle in the Gulf Stream |
+| World | Work | Story Mode | Built-in challenge | Endings |
+|---|---|---|---|---|
+| Thebes | *Oedipus Rex*, Sophocles (c. 429 BCE) | The Investigation of Thebes (5 chapters) | The Riddle of the Sphinx | 3 |
+| Camelot | *Sir Gawain and the Green Knight*, the Pearl Poet (late 14th c.) | A Year and a Day (4 chapters) | The Chivalry Trial | 4 |
+| Lilliput | *Gulliver's Travels*, Jonathan Swift (1726) | The Man-Mountain (5 chapters) | Diplomat in Lilliput | 4 |
+| The Gulf Stream | *The Old Man and the Sea*, Ernest Hemingway (1952) | The Eighty-Fifth Day (5 chapters) | Battle in the Gulf Stream | 4 |
+
+**Visitors are guided.** A five-page How to Play tour opens every time the site is opened or refreshed (it can also be reopened from the hero, the nav or `#/guide`). A “How It Works” band sits under the hero, each world page has an A → B guide strip, and Story Mode shows a controls card the first time it opens (the “?” button brings it back). All of this text is in `data.js` under `howItWorks`, `tour`, `storyHelp` and `worldGuide`.
+
+Each story takes about 8–10 minutes. As you play, a **Journal** collects Codex entries (characters, themes, symbols and quotes) drawn straight from that world's Literary Database, and every chapter ends with a "Literary Lens" card that explains what the scene means. Progress saves automatically in the browser.
 
 The site uses plain HTML, CSS and JavaScript. It has no frameworks and no build step, and it contains no image files: all of the voxel art is drawn in code.
 
@@ -17,10 +21,12 @@ The site uses plain HTML, CSS and JavaScript. It has no frameworks and no build 
 |---|---|---|
 | `books.js` | **The literary content.** Context, plot, characters, themes, symbols, quotes, game questions, the comparison matrix, the quote banner and **credits** | Everyone |
 | `data.js` | The site text: navigation, hero, "About this archive", How to Play and section labels | Everyone |
+| `stories.js` | **The Story Mode scripts**: every scene, line of dialogue, choice and ending for the four stories | Everyone |
 | `index.html` | Page structure | Rarely |
 | `style.css` | Design tokens and layout | Designers |
-| `art.js` | The voxel illustration engine and scenes | Optional |
-| `app.js` | Routing, search and filter, the carousel and the four games | Developers |
+| `art.js` | The voxel illustration engine, scenes, story backdrops and characters | Optional |
+| `story.js` | The Story Mode engine (runs `stories.js`) | Developers |
+| `app.js` | Routing, search and filter, the carousel and the four mini-games | Developers |
 
 ## Editing content (no coding needed)
 
@@ -39,6 +45,19 @@ Tips:
 
 If the page goes blank after an edit, press F12 to open the browser's developer tools. The Console tab shows the line with the typo.
 
+## Editing a story (`stories.js`)
+
+The comment at the top of `stories.js` lists every building block. The short version:
+
+- A chapter is a list of **nodes** that play in order. A node with just `who` and `text` is one line of dialogue (`who` is a character such as `'creon'`; leave it out for the narrator).
+- A `choice` node has `options`. Each option can show a `reply` and change things: `add: { temper: 10 }` moves a meter, `set: { cursed: true }` remembers a decision, and `codex: 'theme:Fate and Free Will'` unlocks a Journal entry.
+- `next: 'some.id'` jumps to the node with that `id`. `next: '@end'` ends the chapter.
+- A `check` node branches: `{ type: 'check', if: 'temper >= 50', then: 'id1', else: 'id2' }`.
+- `codex` references must match a name in `books.js` exactly, including curly apostrophes (’). For example `symbol:Oedipus’s Feet`, or `quote:2` for the third quote.
+- In the strings, use ’ instead of a straight apostrophe. These strings are wrapped in straight single quotes ('…'), so a straight apostrophe inside one breaks the file.
+
+To test a change, open the world page, choose **Start a new game**, and play the scene you edited. Settings (the gear button) can make text appear instantly. Clearing the site data in your browser resets all saved progress.
+
 ## Previewing
 
 Double-click `index.html`. It runs straight from your computer with no server needed.
@@ -46,6 +65,8 @@ Double-click `index.html`. It runs straight from your computer with no server ne
 Addresses inside the site:
 - `index.html#/`: the main archive page (`#/worlds`, `#/compare` and `#/credits` jump to those sections)
 - `index.html#/world/oedipus` (and `gawain`, `gulliver`, `oldman`): a world page
+- `index.html#/guide`: opens the How to Play tour (a handy link to share with your teacher)
+- `index.html#/play/oedipus`: Story Mode for that world (it continues a saved game; add `/new` to start over)
 
 ## Deploying (free)
 

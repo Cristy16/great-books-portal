@@ -14,6 +14,8 @@
   <script src="data.js" defer></script>
   <script src="books.js" defer></script>
   <script src="art.js" defer></script>
+  <script src="stories.js" defer></script>
+  <script src="story.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -71,16 +73,27 @@
                 <a class="btn btn-primary btn-lg" href="#/worlds" data-bind-href="hero.primary.href">
                   <span data-bind="hero.primary.label"></span><span class="btn-arrow" aria-hidden="true">→</span>
                 </a>
-                <button class="btn btn-ghost" type="button" data-howto-open aria-haspopup="dialog">
-                  <span class="play-icon" aria-hidden="true">
-                    <svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M5 3h2v1h2v1h2v1h2v4h-2v1h-2v1H7v1H5z" fill="currentColor"/></svg>
-                  </span>
+                <button class="btn btn-secondary btn-lg hero-howto" type="button" data-howto-open aria-haspopup="dialog">
+                  <span class="howto-q" aria-hidden="true">?</span>
                   <span data-bind="hero.secondary.label"></span>
                 </button>
               </div>
             </div>
             <div class="hero-art">
               <div class="art-slot" data-art="hero.image"></div>
+            </div>
+          </section>
+
+          <!-- How It Works: always-visible quick guide -->
+          <section class="how" id="how" aria-labelledby="how-title">
+            <h2 class="section-label" id="how-title"><span data-bind="howItWorks.label"></span></h2>
+            <p class="section-intro" data-bind="howItWorks.intro"></p>
+            <ol class="how-steps" data-how-steps></ol>
+            <div class="how-actions">
+              <button class="btn btn-primary btn-lg" type="button" data-howto-open aria-haspopup="dialog">
+                <span class="howto-q" aria-hidden="true">?</span><span data-bind="howItWorks.tourButton"></span>
+              </button>
+              <a class="btn btn-secondary" href="#/worlds"><span data-bind="howItWorks.jumpButton"></span><span class="btn-arrow" aria-hidden="true">→</span></a>
             </div>
           </section>
 
@@ -189,59 +202,37 @@
         <ul class="members" data-members></ul>
         <p class="sources" data-bind="sources"></p>
       </section>
-
-      <section class="styleguide" aria-labelledby="sg-title">
-        <h2 class="visually-hidden" id="sg-title">Style guide</h2>
-        <div class="sg-col">
-          <h3 class="sg-title">Color Palette</h3>
-          <ul class="swatches" data-swatches></ul>
-        </div>
-        <div class="sg-col">
-          <h3 class="sg-title">Typography</h3>
-          <div class="type-specimens">
-            <div class="specimen">
-              <span class="aa aa-pixel" aria-hidden="true">Aa</span>
-              <span class="type-meta"><strong data-bind="styleGuide.fonts.heading.name"></strong><span data-bind="styleGuide.fonts.heading.role"></span></span>
-            </div>
-            <div class="specimen">
-              <span class="aa aa-body" aria-hidden="true">Aa</span>
-              <span class="type-meta"><strong data-bind="styleGuide.fonts.body.name"></strong><span data-bind="styleGuide.fonts.body.role"></span></span>
-            </div>
-          </div>
-        </div>
-        <div class="sg-col">
-          <h3 class="sg-title">UI Components</h3>
-          <div class="components" aria-hidden="true">
-            <div class="comp-row">
-              <span class="btn btn-primary btn-sm">Primary</span>
-              <span class="btn btn-secondary btn-sm">Secondary</span>
-            </div>
-            <div class="comp-row">
-              <span class="round-btn round-sm"><svg class="flip" viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M9 2h1v2h2v2h2v4h-2v2h-2v2H9V9H2V7h7z" fill="currentColor"/></svg></span>
-              <span class="round-btn round-sm"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M9 2h1v2h2v2h2v4h-2v2h-2v2H9V9H2V7h7z" fill="currentColor"/></svg></span>
-              <span class="round-btn round-sm round-play"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M5 3h2v1h2v1h2v1h2v4h-2v1h-2v1H7v1H5z" fill="currentColor"/></svg></span>
-              <span class="demo-dots"><span class="is-active"></span><span></span><span></span></span>
-            </div>
-            <div class="comp-row"><span class="pixel-bar demo-bar"><span style="width:60%"></span></span></div>
-          </div>
-        </div>
+      <section class="credits refs" id="references" aria-labelledby="refs-title">
+        <h2 class="sg-title" id="refs-title">References</h2>
+        <p class="credits-intro">APA 7th edition. Click a work to show its sources: the text itself, an audiobook where one is freely available, and a study guide. Links open in a new tab.</p>
+        <!-- Each work is a collapsible group (closed by default); its title always shows. -->
+        <ol class="refs-list" data-refs></ol>
       </section>
       <p class="copyright">©&nbsp;<span data-year></span>&nbsp;<span data-bind="name"></span>. Built one block at a time.</p>
     </footer>
   </div>
 
+  <!-- ============ STORY MODE (#/play/<id>) — filled by story.js ============ -->
+  <div class="play-view" data-view="play" hidden></div>
+
   <!-- ============ HOW TO PLAY DIALOG ============ -->
-  <dialog class="modal" data-howto aria-labelledby="howto-title">
+  <dialog class="modal tour" data-howto aria-labelledby="howto-title">
     <div class="modal-inner">
       <div class="modal-head">
-        <h2 class="modal-title" id="howto-title" data-bind="howToPlay.title"></h2>
-        <button class="round-btn round-sm" type="button" data-howto-close aria-label="Close">
+        <h2 class="modal-title" id="howto-title"><span class="howto-q" aria-hidden="true">?</span><span data-bind="tour.title"></span></h2>
+        <button class="text-link tour-skip" type="button" data-tour-skip><span data-bind="tour.skip"></span></button>
+        <button class="round-btn round-sm" type="button" data-howto-close aria-label="Close the tour">
           <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 3h2v2H3zM5 5h2v2H5zM7 7h2v2H7zM9 9h2v2H9zM11 11h2v2h-2zM11 3h2v2h-2zM9 5h2v2H9zM5 9h2v2H5zM3 11h2v2H3z" fill="currentColor"/></svg>
         </button>
       </div>
-      <ol class="howto-steps" data-howto-steps></ol>
-      <p class="modal-note" data-bind="howToPlay.note"></p>
-      <a class="btn btn-primary" href="#/worlds" data-howto-go><span>Start Exploring</span><span aria-hidden="true">→</span></a>
+      <div class="tour-pages" data-tour-pages></div>
+      <div class="tour-foot">
+        <div class="tour-dots" role="group" aria-label="Tour pages" data-tour-dots></div>
+        <div class="tour-nav">
+          <button class="btn btn-secondary btn-sm" type="button" data-tour-back><span aria-hidden="true">←</span> Back</button>
+          <button class="btn btn-primary btn-sm" type="button" data-tour-next><span data-tour-next-label>Next</span><span aria-hidden="true">→</span></button>
+        </div>
+      </div>
     </div>
   </dialog>
 </body>

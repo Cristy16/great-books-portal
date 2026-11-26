@@ -592,10 +592,89 @@ window.ARCHIVE = {
   /* ================================================================
      CREDITS — replace with your group's names
      ================================================================ */
+  /* ================================================================
+     REFERENCES (APA 7th edition) — shown in the References card at the
+     bottom of the page. `title` is italicized; `links` are the "read the
+     work" buttons. Keep entries in alphabetical order (APA style).
+     ================================================================ */
+  // Grouped by work. Each source has a `kind` (Text, Audiobook, Study guide …),
+  // the APA citation split around the italic `title`, and the `url`.
+  // `action` is the button label. Retrieval dates are for undated web pages.
+  references: [
+    {
+      workId: "oedipus",
+      sources: [
+        { kind: "Text", action: "Read the play",
+          before: "Sophocles. (1887). ", title: "The Oedipus tyrannus of Sophocles",
+          after: " (R. C. Jebb, Ed. & Trans.). Cambridge University Press. (Original work published ca. 429 B.C.E.)",
+          url: "http://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.01.0192",
+          note: "Perseus Digital Library, Tufts University. The quotations in this archive use Jebb’s translation." },
+        { kind: "Audiobook", action: "Listen free",
+          before: "Sophocles. (2010). ", title: "Oedipus rex",
+          after: " (F. Storr, Trans.; LibriVox volunteers, Narrs.) [Audiobook]. LibriVox. (Original work published ca. 429 B.C.E.)",
+          url: "https://librivox.org/oedipus-rex-by-sophocles/" },
+        { kind: "Study guide", action: "Open study guide",
+          before: "LitCharts. (n.d.). ", title: "Oedipus Rex: Plot summary",
+          after: ". Retrieved November 26, 2026, from",
+          url: "https://www.litcharts.com/lit/oedipus-rex/summary" }
+      ]
+    },
+    {
+      workId: "gawain",
+      sources: [
+        { kind: "Text", action: "Read the poem (PDF)",
+          before: "", title: "Sir Gawain and the Green Knight",
+          after: " (W. A. Neilson, Trans.). (n.d.). In Parentheses Publications, York University. (Original work composed ca. 1375–1400)",
+          url: "https://www.yorku.ca/inpar/sggk_neilson.pdf",
+          note: "Middle English quotations in this archive follow British Library MS Cotton Nero A.x." },
+        { kind: "Audiobook", action: "Watch / listen",
+          before: "Altrusian Grace Media. (n.d.). ", title: "Sir Gawain and the Green Knight - Full audiobook with text and music",
+          after: " [Video]. YouTube.",
+          url: "https://www.youtube.com/watch?v=GaZ_dXmuHRo" },
+        { kind: "Study guide", action: "Open study guide",
+          before: "LitCharts. (n.d.). ", title: "Sir Gawain and the Green Knight: Plot summary",
+          after: ". Retrieved November 26, 2026, from",
+          url: "https://www.litcharts.com/lit/sir-gawain-and-the-green-knight/summary" }
+      ]
+    },
+    {
+      workId: "gulliver",
+      sources: [
+        { kind: "Text", action: "Read the novel",
+          before: "Swift, J. (1726). ", title: "Travels into several remote nations of the world, by Lemuel Gulliver",
+          after: " [Gulliver’s travels]. Benjamin Motte.",
+          url: "https://www.gutenberg.org/ebooks/829",
+          note: "Free e-text from Project Gutenberg." },
+        { kind: "Audiobook", action: "Listen free",
+          before: "Swift, J. (2007). ", title: "Gulliver’s travels",
+          after: " (L. Driver, Narr.) [Audiobook]. LibriVox. (Original work published 1726)",
+          url: "https://librivox.org/gullivers-travels-by-jonathan-swift/" },
+        { kind: "Study guide", action: "Open study guide",
+          before: "LitCharts. (n.d.). ", title: "Gulliver’s Travels: Plot summary",
+          after: ". Retrieved November 26, 2026, from",
+          url: "https://www.litcharts.com/lit/gulliver-s-travels/summary" }
+      ]
+    },
+    {
+      workId: "oldman",
+      sources: [
+        { kind: "Text", action: "Borrow the book",
+          before: "Hemingway, E. (1952). ", title: "The old man and the sea",
+          after: ". Charles Scribner’s Sons.",
+          url: "https://archive.org/details/oldmansea0000erne",
+          note: "Still under copyright, so there is no free full text or free audiobook. The Internet Archive lends this 1952 Scribner edition with a free account." },
+        { kind: "Study guide", action: "Open study guide",
+          before: "LitCharts. (n.d.). ", title: "The Old Man and the Sea: Plot summary",
+          after: ". Retrieved November 26, 2026, from",
+          url: "https://www.litcharts.com/lit/the-old-man-and-the-sea/summary" }
+      ]
+    }
+  ],
+
   members: [
-    { name: "Member 1", workId: "oedipus", role: "Research & writing — Oedipus Rex" },
-    { name: "Member 2", workId: "gawain", role: "Research & writing — Sir Gawain and the Green Knight" },
-    { name: "Member 3", workId: "gulliver", role: "Research & writing — Gulliver’s Travels" },
-    { name: "Member 4", workId: "oldman", role: "Research & writing — The Old Man and the Sea" }
+    { name: "Danilyn Krixtin M. Baraquiel", workId: "oedipus", role: "Research & writing — Oedipus Rex" },
+    { name: "Polly Cristy P. Madrilejos", workId: "gawain", role: "Research & writing — Sir Gawain and the Green Knight" },
+    { name: "Jayson P. Buenosaires", workId: "gulliver", role: "Research & writing — Gulliver’s Travels" },
+    { name: "Carelyn A. Macabuhay", workId: "oldman", role: "Research & writing — The Old Man and the Sea" }
   ]
 };

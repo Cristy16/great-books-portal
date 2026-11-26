@@ -70,20 +70,44 @@
     }).join('');
   }
 
-  // How-to-play steps
-  const steps = $('[data-howto-steps]');
-  if (steps) steps.innerHTML = (get('howToPlay.steps') || []).map((s) => `<li><strong>${esc(s.title)}</strong><span>${esc(s.text)}</span></li>`).join('');
+  // How It Works band (under the hero)
+  const howSteps = $('[data-how-steps]');
+  if (howSteps) howSteps.innerHTML = (get('howItWorks.steps') || []).map((s, i) => `
+    <li class="how-step"><span class="how-num" aria-hidden="true">${i + 1}</span>
+      <span class="how-icon" aria-hidden="true">${icon(s.icon)}</span>
+      <strong>${esc(s.title)}</strong><span>${esc(s.text)}</span></li>`).join('');
 
   // Credits + swatches
   const members = $('[data-members]');
   if (members) {
-    members.innerHTML = A.members.map((m) => {
+    members.innerHTML = A.members.map((m, i) => {
       const w = byId[m.workId];
       return `<li class="member" style="--accent:${esc(w ? w.accent : '#6BAF5D')}">
-        <span class="member-avatar" aria-hidden="true">${esc(m.name.replace(/[^A-Z0-9]/gi, '').slice(-1) || '?')}</span>
+        <span class="member-avatar" aria-hidden="true">${i + 1}</span>
         <span class="member-text"><strong>${esc(m.name)}</strong><span>${esc(m.role)}</span>
         ${w ? `<a class="text-link" href="#/world/${esc(w.id)}">Visit ${esc(w.title)}<span class="arrow" aria-hidden="true">→</span></a>` : ''}</span>
       </li>`;
+    }).join('');
+  }
+  // References (APA 7th) with links to the works
+  const refs = $('[data-refs]');
+  if (refs) {
+    const newTab = '<span aria-hidden="true"> ↗</span><span class="visually-hidden"> (opens in a new tab)</span>';
+    refs.innerHTML = (A.references || []).map((g) => {
+      const w = byId[g.workId];
+      return `<li class="ref-group" style="--accent:${esc(w ? w.accent : '#6BAF5D')}"><details class="ref-details">
+        <summary class="ref-summary">
+          <span class="ref-work"><h3>${w ? esc(w.title) : ''}</h3><span>${w ? esc(w.author) : ''} · ${g.sources.map((r) => esc(r.kind)).join(', ')}</span></span>
+          <span class="ref-toggle" aria-hidden="true">▼</span>
+        </summary>
+        <ul class="ref-sources">${g.sources.map((r) => `
+          <li class="ref">
+            <span class="ref-kind">${esc(r.kind)}</span>
+            <p class="ref-cite">${esc(r.before)}<em>${esc(r.title)}</em>${esc(r.after)} <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a></p>
+            ${r.note ? `<p class="ref-note">${esc(r.note)}</p>` : ''}
+            <a class="chip ref-action" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.action)}${newTab}</a>
+          </li>`).join('')}</ul>
+      </details></li>`;
     }).join('');
   }
   const swatches = $('[data-swatches]');
@@ -116,18 +140,87 @@
   // Skip link: focus main without touching the route.
   $('[data-skip]').addEventListener('click', (e) => { e.preventDefault(); $('#main').focus(); });
 
-  // How-to-play dialog
+  /* ---------- Welcome Tour (How to Play) ----------
+     Opens every time the site loads or refreshes, and from every "How to Play"
+     button, the nav link and the #/guide route. Text lives in data.js → tour. */
   const howto = $('[data-howto]');
-  let howtoOpener = null;
-  $$('[data-howto-open]').forEach((b) => b.addEventListener('click', (e) => {
-    howtoOpener = e.currentTarget;
+  const T = SITE.tour || { pages: [] };
+  let howtoOpener = null, tourPage = 0;
+  const pagesEl = $('[data-tour-pages]'), dotsEl = $('[data-tour-dots]');
+  const lastPage = () => T.pages.length - 1;
+
+  const worldThumbs = () => `<ul class="tour-worlds">${works.map((w) => `
+    <li style="--accent:${esc(w.accent)}"><span class="tw-art">${scene(w.art, '', true)}</span><span class="tw-title">${esc(w.title)}</span></li>`).join('')}</ul>`;
+  // A miniature of the Story Mode screen with numbered callouts (1–4).
+  const storyMock = () => !VX || !VX.backdrop ? '' : `
+    <div class="story-mock" aria-hidden="true">
+      <div class="sm-top"><span class="sm-pill">← Exit</span><span class="sm-title">Chapter 2 · The Prophet</span>
+        <span class="sm-pill">Journal <b>3/22</b><i class="sm-n">4</i></span></div>
+      <div class="sm-stage">${VX.backdrop('palace')}
+        <span class="sm-actor sm-l">${VX.figure('oedipus')}</span><span class="sm-actor sm-r">${VX.figure('tiresias')}</span>
+        <span class="sm-hud"><span>Temper</span><span class="sm-bar"><span></span></span><i class="sm-n">3</i></span></div>
+      <div class="sm-dialog"><span class="sm-name">Tiresias</span>
+        <p>Alas, how dreadful to have wisdom where it profits not the wise!<i class="sm-n">1</i></p>
+        <span class="sm-opt"><b>1</b> Kneel and beg him to speak</span>
+        <span class="sm-opt"><b>2</b> Threaten him<i class="sm-n">2</i></span></div>
+    </div>`;
+
+  if (pagesEl) {
+    pagesEl.innerHTML = T.pages.map((p, i) => `
+      <section class="tour-page${p.show === 'story' ? ' is-story' : ''}" data-page="${i}" aria-labelledby="tour-p${i}" hidden>
+        <div class="tour-art">${p.show === 'worlds' ? worldThumbs() : p.show === 'story' ? storyMock() : `<div class="tour-scene">${scene(p.art, '', true)}</div>`}</div>
+        <div class="tour-copy">
+          <p class="eyebrow">${esc(p.kicker)}</p>
+          <h3 class="tour-title" id="tour-p${i}" tabindex="-1">${esc(p.title)}</h3>
+          ${p.members ? `<ol class="tour-members">${A.members.map((m, k) => { const w = byId[m.workId]; return `
+            <li style="--accent:${esc(w ? w.accent : '#6BAF5D')}"><span class="tm-num" aria-hidden="true">${k + 1}</span>
+              <span><strong>${esc(m.name)}</strong>${w ? `<span class="tm-work">${esc(w.title)}</span>` : ''}</span></li>`; }).join('')}</ol>` : ''}
+          <p class="tour-text">${esc(p.text)}</p>
+          ${p.points ? `<ul class="tour-points">${p.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+          ${p.show === 'story' ? `<ol class="tour-callouts">${(T.storyCallouts || []).map((c) => `<li><strong>${esc(c.title)}</strong> ${esc(c.text)}</li>`).join('')}</ol>` : ''}
+          ${i === T.pages.length - 1 ? `<p class="tour-jump-label">${esc(T.jumpLabel)}</p><div class="tour-jump">${works.map((w) => `
+            <a class="btn btn-secondary btn-sm" href="#/play/${esc(w.id)}/new" data-tour-leave>${esc(w.title)}</a>`).join('')}</div>` : ''}
+        </div>
+      </section>`).join('');
+    dotsEl.innerHTML = T.pages.map((p, i) => `<button class="dot" type="button" data-tour-dot="${i}" aria-label="Page ${i + 1}: ${esc(p.title)}"></button>`).join('');
+  }
+  function goToPage(n, focus = true) {
+    tourPage = clamp(n, 0, lastPage());
+    $$('.tour-page', howto).forEach((p) => { p.hidden = +p.dataset.page !== tourPage; });
+    $$('[data-tour-dot]', howto).forEach((d) => d.setAttribute('aria-current', String(+d.dataset.tourDot === tourPage)));
+    $('[data-tour-back]', howto).disabled = tourPage === 0;
+    $('[data-tour-next-label]', howto).textContent = tourPage === lastPage() ? T.finish : 'Next';
+    $('.tour-pages', howto).scrollTop = 0;
+    if (focus) { const t = $(`#tour-p${tourPage}`); if (t) t.focus(); }
+  }
+  function openTour(page = 0, opener) {
+    if (!howto || howto.open) return;
+    howtoOpener = opener || document.activeElement;
     if (typeof howto.showModal === 'function') howto.showModal(); else howto.setAttribute('open', '');
-  }));
+    goToPage(page);
+  }
   const closeHowto = () => { if (howto.open && howto.close) howto.close(); else howto.removeAttribute('open'); };
+  $$('[data-howto-open]').forEach((b) => b.addEventListener('click', (e) => openTour(0, e.currentTarget)));
   $('[data-howto-close]').addEventListener('click', closeHowto);
-  $('[data-howto-go]').addEventListener('click', () => { howtoOpener = null; closeHowto(); });
-  howto.addEventListener('click', (e) => { if (e.target === howto) closeHowto(); });
-  howto.addEventListener('close', () => { if (howtoOpener) howtoOpener.focus(); });
+  $('[data-tour-skip]').addEventListener('click', closeHowto);
+  $('[data-tour-back]').addEventListener('click', () => goToPage(tourPage - 1));
+  $('[data-tour-next]').addEventListener('click', () => {
+    if (tourPage < lastPage()) return goToPage(tourPage + 1);
+    howtoOpener = null; closeHowto(); location.hash = '#/worlds';
+  });
+  dotsEl.addEventListener('click', (e) => { const d = e.target.closest('[data-tour-dot]'); if (d) goToPage(+d.dataset.tourDot); });
+  howto.addEventListener('click', (e) => {
+    if (e.target === howto) closeHowto();
+    if (e.target.closest('[data-tour-leave]')) { howtoOpener = null; closeHowto(); }
+  });
+  howto.addEventListener('keydown', (e) => {
+    if (e.target.matches('input')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); goToPage(tourPage + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); goToPage(tourPage - 1); }
+  });
+  howto.addEventListener('close', () => {
+    if (howtoOpener && document.contains(howtoOpener)) howtoOpener.focus();
+  });
 
   /* ======================================================================
      WORLD PORTALS, SEARCH & FILTER
@@ -355,8 +448,8 @@
   }
 
   /* ---------- 1. Oedipus: The Riddle of the Sphinx ---------- */
-  function riddleGame(stage, work) {
-    const g = work.game, Q = g.questions;
+  function riddleGame(stage, work, opts = {}) {
+    const g = work.game, Q = opts.pick ? opts.pick.map((k) => g.questions[k]) : g.questions;
     let i = 0, wrong = 0;
     function show(focus) {
       const q = Q[i];
@@ -378,8 +471,10 @@
         markChoice(btn, 'is-correct'); lockOptions(stage);
         const last = i === Q.length - 1;
         fb.innerHTML = `<div class="feedback good" tabindex="-1"><p class="fb-title">The Sphinx yields.</p><p>${esc(q.explain)}</p>
-          <button class="btn btn-primary btn-sm" type="button" data-next>${last ? 'Claim your title' : 'Next riddle'}<span aria-hidden="true">→</span></button></div>`;
-        $('[data-next]', fb).addEventListener('click', () => { if (last) finish(); else { i++; show(true); } });
+          <button class="btn btn-primary btn-sm" type="button" data-next>${last ? (opts.onDone ? opts.doneLabel : 'Claim your title') : 'Next riddle'}<span aria-hidden="true">→</span></button></div>`;
+        $('[data-next]', fb).addEventListener('click', () => {
+          if (!last) { i++; show(true); } else if (opts.onDone) opts.onDone({ wrong, total: Q.length }); else finish();
+        });
       } else {
         markChoice(btn, 'is-wrong'); btn.disabled = true; wrong++;
         fb.innerHTML = `<div class="feedback hint" tabindex="-1"><span class="hint-sprite" aria-hidden="true">${icon('tiresias')}</span>
@@ -402,8 +497,9 @@
   }
 
   /* ---------- 2. Gawain: The Chivalry Trial ---------- */
-  function branchingGame(stage, work) {
+  function branchingGame(stage, work, opts = {}) {
     const g = work.game;
+    const inStory = (c) => opts.onDone && (c.ending || (opts.pick && !opts.pick.includes(c.next)));
     let key, score, history;
     function show(focus) {
       const s = g.stages[key];
@@ -428,8 +524,11 @@
       const fb = $('[data-fb]', stage);
       fb.innerHTML = `<div class="feedback ${c.delta >= 0 ? 'good' : 'bad'}" tabindex="-1">
         <p class="fb-title"><span class="delta">${signed(c.delta)}</span> ${esc(c.virtue)}</p><p>${esc(c.feedback)}</p>
-        <button class="btn btn-primary btn-sm" type="button" data-next>${c.ending ? 'See your ending' : 'Continue'}<span aria-hidden="true">→</span></button></div>`;
-      $('[data-next]', fb).addEventListener('click', () => { if (c.ending) finish(); else { key = c.next; show(true); } });
+        <button class="btn btn-primary btn-sm" type="button" data-next>${inStory(c) ? opts.doneLabel : c.ending ? 'See your ending' : 'Continue'}<span aria-hidden="true">→</span></button></div>`;
+      $('[data-next]', fb).addEventListener('click', () => {
+        if (inStory(c)) opts.onDone({ score, next: c.next || null, ending: !!c.ending, choice: k, delta: c.delta, virtue: c.virtue });
+        else if (c.ending) finish(); else { key = c.next; show(true); }
+      });
       focusEl($('.feedback', fb));
     }
     function finish() {
@@ -448,13 +547,17 @@
       $('[data-again]', stage).addEventListener('click', start);
       focusEl($('.ending', stage));
     }
-    function start() { key = g.start; score = g.startScore; history = []; show(true); }
+    function start() {
+      key = opts.pick ? opts.pick[0] : g.start;
+      score = opts.init && opts.init.score != null ? opts.init.score : g.startScore;
+      history = []; show(true);
+    }
     return start;
   }
 
   /* ---------- 3. Gulliver: Diplomat in Lilliput ---------- */
-  function diplomacyGame(stage, work) {
-    const g = work.game, R = g.rounds;
+  function diplomacyGame(stage, work, opts = {}) {
+    const g = work.game, R = opts.pick ? opts.pick.map((k) => g.rounds[k]) : g.rounds;
     let r, favor, integrity, history;
     const meters = (fromF = favor, fromI = integrity) =>
       meter({ label: 'Imperial Favor', value: favor, from: fromF, cls: 'meter-blue', marker: g.freedomThreshold, markerLabel: 'Freedom' }) +
@@ -485,8 +588,10 @@
       fb.innerHTML = `<div class="feedback" tabindex="-1">
         <p class="fb-title"><span class="delta">Favor ${signed(c.favor)}</span> <span class="delta">Integrity ${signed(c.integrity)}</span></p>
         <p>${esc(c.response)}</p>
-        <button class="btn btn-primary btn-sm" type="button" data-next>${last ? 'Hear the council’s verdict' : 'Next round'}<span aria-hidden="true">→</span></button></div>`;
-      $('[data-next]', fb).addEventListener('click', () => { if (last) finish(); else { r++; show(true); } });
+        <button class="btn btn-primary btn-sm" type="button" data-next>${last ? (opts.onDone ? opts.doneLabel : 'Hear the council’s verdict') : 'Next round'}<span aria-hidden="true">→</span></button></div>`;
+      $('[data-next]', fb).addEventListener('click', () => {
+        if (!last) { r++; show(true); } else if (opts.onDone) opts.onDone({ favor, integrity, choice: k }); else finish();
+      });
       focusEl($('.feedback', fb));
     }
     function finish() {
@@ -506,12 +611,16 @@
       $('[data-again]', stage).addEventListener('click', start);
       focusEl($('.ending', stage));
     }
-    function start() { r = 0; favor = g.startFavor; integrity = g.startIntegrity; history = []; show(true); }
+    function start() {
+      const init = opts.init || {};
+      r = 0; favor = init.favor != null ? init.favor : g.startFavor; integrity = init.integrity != null ? init.integrity : g.startIntegrity;
+      history = []; show(true);
+    }
     return start;
   }
 
   /* ---------- 4. Old Man: Battle in the Gulf Stream ---------- */
-  function tensionGame(stage, work) {
+  function tensionGame(stage, work, opts = {}) {
     const g = work.game;
     let dist, tension, order, qi, right, wrong;
     const seaHTML = (state) => (VX ? VX.fishing(dist, tension, state) : '');
@@ -547,7 +656,10 @@
         <p class="fb-title">${ok ? `Reeled in ${g.reelPerCorrect} m!` : `The line strains: tension +${g.tensionPerWrong}%`}</p>
         <p>${esc(q.note)}</p>
         <button class="btn btn-primary btn-sm" type="button" data-next>${done === 'caught' ? 'Land the marlin' : done === 'snapped' ? 'Hold on…' : 'Next question'}<span aria-hidden="true">→</span></button></div>`;
-      $('[data-next]', fb).addEventListener('click', () => { if (done) finish(done); else { qi++; show(true); } });
+      $('[data-next]', fb).addEventListener('click', () => {
+        if (done && opts.onDone) opts.onDone({ state: done, dist, tension, right, wrong });
+        else if (done) finish(done); else { qi++; show(true); }
+      });
       focusEl($('.feedback', fb));
     }
     function finish(state) {
@@ -561,7 +673,12 @@
       $('[data-again]', stage).addEventListener('click', start);
       focusEl($('.ending', stage));
     }
-    function start() { dist = g.startDistance; tension = 0; order = shuffle(g.questions.map((_, i) => i)); qi = 0; right = 0; wrong = 0; show(true); }
+    function start() {
+      const init = opts.init || {};
+      dist = init.dist != null ? init.dist : g.startDistance;
+      tension = init.tension != null ? init.tension : 0;
+      order = shuffle(opts.pick || g.questions.map((_, i) => i)); qi = 0; right = 0; wrong = 0; show(true);
+    }
     return start;
   }
 
@@ -582,12 +699,42 @@
     $('[data-start]', root).addEventListener('click', start);
   }
 
+  /* ---------- Story Mode launch card (replaces the inline game) ---------- */
+  const STORIES = window.STORIES || {};
+  const SM = window.StoryMode;
+  function mountStoryCard(root, w) {
+    const story = STORIES[w.id];
+    if (!story || !SM) return mountGame(root, w);
+    const s = SM.summary(w, story, store), id = esc(w.id);
+    const play = s.hasSave
+      ? `<a class="btn btn-primary" href="#/play/${id}">Continue the story<span class="btn-arrow" aria-hidden="true">→</span></a>
+         <a class="btn btn-secondary btn-sm" href="#/play/${id}/new">Start a new game</a>`
+      : `<a class="btn btn-primary" href="#/play/${id}/new">${s.chapters.some((c) => c.done) ? 'Play again' : 'Play the story'}<span class="btn-arrow" aria-hidden="true">→</span></a>`;
+    root.innerHTML = `<div class="game-card story-card">
+      <div class="story-art">${scene(w.art, '', true)}<span class="story-ribbon">Story Mode</span></div>
+      <div class="game-head"><span class="game-icon" aria-hidden="true">${icon(GAME_ICON[w.game.type])}</span>
+        <div><p class="eyebrow">Play the tale</p><h3 class="game-title">${esc(story.title)}</h3></div></div>
+      <p class="game-intro">${esc(story.blurb)}</p>
+      <ul class="story-meta">
+        <li><strong>${story.chapters.length}</strong> chapters</li>
+        <li>about <strong>${esc(story.minutes)}</strong> min</li>
+        <li><strong>${s.endingsFound}/${s.endingsTotal}</strong> endings found</li>
+        <li><strong>${s.codexFound}/${s.codexTotal}</strong> codex entries</li>
+      </ul>
+      <ol class="story-chapters" aria-label="Chapters">${s.chapters.map((c, i) => `<li class="${c.done ? 'is-done' : ''}">
+        <span class="story-ch-num" aria-hidden="true">${c.done ? '✓' : i + 1}</span>${esc(c.title)}${c.done ? '<span class="visually-hidden"> (completed)</span>' : ''}</li>`).join('')}</ol>
+      <p class="story-includes">Includes the challenge <strong>${esc(w.game.title)}</strong>, plus a Journal that collects themes, symbols and quotes from Section A as you play.</p>
+      <div class="story-actions">${play}</div>
+    </div>`;
+  }
+
   /* ======================================================================
      WORLD VIEW
      ====================================================================== */
   const worldView = $('[data-view="world"]');
   const landingView = $('[data-view="landing"]');
   const W = SITE.world || {};
+  const WG = SITE.worldGuide || {};
   const wide = window.matchMedia('(min-width: 1100px)');
   const SECTIONS = ['context', 'plot', 'characters', 'themes', 'symbols', 'quotes'];
 
@@ -651,6 +798,13 @@
         <div class="world-art"><div class="art-slot">${scene(w.art, w.artAlt)}</div></div>
       </section>
 
+      <div class="world-guide" style="--accent:${esc(w.accent)}">
+        <span class="wg-step"><b>A</b>${esc(WG.a || '')}</span><span class="wg-arrow" aria-hidden="true">→</span>
+        <span class="wg-step"><b>B</b>${esc(WG.b || '')}</span>
+        <span class="wg-note">${esc(WG.note || '')}</span>
+        <button class="text-link wg-link" type="button" data-tour-at="3"><span class="howto-q" aria-hidden="true">?</span>${esc(WG.link || 'How to play')}</button>
+      </div>
+
       <div class="tabs" role="tablist" aria-label="${esc(w.title)} sections" data-tabs>
         <button class="tab" role="tab" type="button" id="tab-db" aria-controls="panel-db" aria-selected="true">${esc(W.tabDatabase)}</button>
         <button class="tab" role="tab" type="button" id="tab-game" aria-controls="panel-game" aria-selected="false" tabindex="-1">${esc(W.tabGame)}</button>
@@ -671,7 +825,8 @@
         <a class="pager-link next" href="#/world/${esc(next.id)}" style="--accent:${esc(next.accent)}"><span class="pager-dir">Next world →</span><strong>${esc(next.title)}</strong></a>
       </nav>`;
 
-    mountGame($('[data-game]', worldView), w);
+    mountStoryCard($('[data-game]', worldView), w);
+    $('[data-tour-at]', worldView).addEventListener('click', (e) => openTour(+e.currentTarget.dataset.tourAt, e.currentTarget));
 
     // Tabs (narrow screens) / side by side (≥1100px)
     const tabs = $$('[role="tab"]', worldView);
@@ -720,10 +875,43 @@
     });
   }
 
+  const playView = $('[data-view="play"]');
+  let player = null;
+  function closePlayer() {
+    if (player) { player.destroy(); player = null; }
+    if (playView) playView.hidden = true;
+    document.body.classList.remove('is-playing');
+  }
+
   function route() {
     const hash = location.hash || '#/';
     if (!hash.startsWith('#/')) return;
-    const [first, second] = hash.slice(2).split('/');
+    if (hash === '#/guide') {
+      history.replaceState(null, '', '#/');
+      route();
+      openTour(0);
+      return;
+    }
+    const [first, second, third] = hash.slice(2).split('/');
+    if (first === 'play' && byId[second] && STORIES[second] && SM && playView) {
+      const w = byId[second], fresh = third === 'new';
+      if (howto.open) { howtoOpener = null; closeHowto(); }
+      closePlayer();
+      if (current === 'landing') landingScroll = window.scrollY;
+      if (fresh) history.replaceState(null, '', `#/play/${w.id}`);
+      document.body.classList.add('is-playing');
+      playView.hidden = false;
+      player = SM.mount(playView, w, STORIES[w.id], {
+        esc, store, VX, meter, setMeter, animateBars, optionList, markChoice, endingsList, GAMES, help: SITE.storyHelp,
+        onExit: () => { location.hash = `#/world/${w.id}`; }
+      }, { fresh });
+      document.title = `${STORIES[w.id].title} | ${w.title}`;
+      current = 'play:' + w.id;
+      setNavCurrent(null);
+      window.scrollTo(0, 0);
+      return;
+    }
+    closePlayer();
     if (first === 'world' && byId[second]) {
       if (current === 'landing') landingScroll = window.scrollY;
       const w = byId[second];
@@ -736,7 +924,7 @@
       $('#world-title').focus({ preventScroll: true });
       return;
     }
-    const wasWorld = current && current.startsWith('world');
+    const wasWorld = current && (current.startsWith('world') || current.startsWith('play'));
     worldView.hidden = true; worldView.innerHTML = ''; landingView.hidden = false;
     wide.onchange = null;
     document.title = SITE.title;
@@ -761,4 +949,7 @@
 
   applyFilter();
   route();
+  // The How to Play tour opens every time the site loads or is refreshed
+  // (except on a Story Mode link, so a refresh mid-story isn't interrupted).
+  if (!location.hash.startsWith('#/play') && !howto.open) openTour(0);
 })();
