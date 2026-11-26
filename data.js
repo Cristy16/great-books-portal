@@ -14,7 +14,7 @@
 
 window.SITE = {
   name: "Great Books",
-  title: "Great Books: Interactive Literary Archive",
+  title: "Read. Play. Explore. | Four Great Books Worlds",
 
   nav: {
     // href values are routes: "#/worlds" scrolls to that section of the landing page.
