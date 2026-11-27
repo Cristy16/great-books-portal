@@ -76,7 +76,10 @@
     const K = keys(story.id);
     const chapters = story.chapters;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const settings = Object.assign({ speed: reduce ? 'instant' : 'normal', relaxed: false }, store.get(SETTINGS_KEY) || {});
+    const settings = Object.assign({ speed: reduce ? 'instant' : 'normal', relaxed: false, sfx: true, music: true }, store.get(SETTINGS_KEY) || {});
+    // Sound (sound.js). Every call is a no-op if audio is unavailable.
+    const SND = window.SFX || { play() {}, hold() { return { stop() {} }; }, music() {}, stopMusic() {}, set() {} };
+    SND.set({ sfx: settings.sfx, music: settings.music });
     const allRefs = codexRefs(story);
     const statDef = Object.fromEntries(story.stats.map((s) => [s.id, s]));
     const names = Object.assign({ narrator: '' }, story.names || {});
@@ -118,6 +121,8 @@
             <h1 class="pl-chapter" id="pl-title" tabindex="-1"></h1>
           </div>
           <div class="pl-tools">
+            <button class="pl-btn pl-icon-btn" type="button" data-mute aria-label="Sound" aria-pressed="${settings.sfx || settings.music}">
+              <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 6h3l4-3h1v10H9L5 10H2z" fill="currentColor"/><path data-waves d="M11 6h1v4h-1zM13 4h1v8h-1z" fill="currentColor"/><path data-x d="M11 5h1v1h1v1h1v-1h1v-1h1v1h-1v1h-1v1h1v1h1v1h-1v-1h-1v-1h-1v1h-1v1h-1v-1h1v-1h1v-1h-1v-1h-1z" fill="currentColor"/></svg></button>
             ${H.help ? '<button class="pl-btn pl-icon-btn pl-help-btn" type="button" data-help aria-label="How to play">?</button>' : ''}
             <button class="pl-btn" type="button" data-journal aria-expanded="false" aria-controls="pl-drawer">
               <span class="pl-btn-icon" aria-hidden="true">${VX.icon('book')}</span>Journal <span class="pl-count" data-codex-count></span></button>
@@ -149,6 +154,10 @@
         <div class="pl-pop" id="pl-settings" data-settings-pop hidden>
           <fieldset><legend>Text speed</legend>
             ${SPEEDS.map((s) => `<label><input type="radio" name="pl-speed" value="${s.id}"${settings.speed === s.id ? ' checked' : ''}> ${s.label}</label>`).join('')}
+          </fieldset>
+          <fieldset><legend>Sound</legend>
+            <label><input type="checkbox" data-sfx${settings.sfx ? ' checked' : ''}> Sound effects</label>
+            <label><input type="checkbox" data-music${settings.music ? ' checked' : ''}> Music</label>
           </fieldset>
           <label class="pl-check"><input type="checkbox" data-relaxed${settings.relaxed ? ' checked' : ''}> Relaxed timing <small>(no time limits; one click instead of press-and-hold)</small></label>
         </div>
@@ -243,10 +252,12 @@
       later(() => el.remove(), 3100);
     }
     function unlock(refs) {
+      let found = false;
       asList(refs).forEach((r) => {
         if (st.codex.includes(r)) return;
         const e = resolveRef(work, r);
         if (!e) return;
+        if (!found) { found = true; later(() => SND.play('codex'), 60); }
         st.codex.push(r);
         if (!prog.codex.includes(r)) { prog.codex.push(r); saveProg(); }
         toast(`<span class="pl-toast-icon" aria-hidden="true">${VX.icon('book')}</span><span><b>Codex · ${esc(e.kind)}</b>${esc(e.kind === 'Quote' ? e.speaker : e.title)}</span>`);
@@ -257,12 +268,18 @@
       asList(items).forEach((it) => {
         if (st.items.some((x) => x.id === it.id)) return;
         st.items.push(it);
+        later(() => SND.play('item'), 320);
         toast(`<span class="pl-toast-icon" aria-hidden="true">${VX.icon(it.icon || 'scroll')}</span><span><b>${esc(story.itemsLabel || 'Item')} added</b>${esc(it.name)}</span>`);
       });
     }
     function apply(o) {
       if (!o) return;
-      if (o.add) Object.keys(o.add).forEach((k) => { const d = statDef[k]; st.stats[k] = clamp((st.stats[k] || 0) + o.add[k], d ? d.min || 0 : -999, d ? d.max || 100 : 999); });
+      if (o.add) {
+        Object.keys(o.add).forEach((k) => { const d = statDef[k]; st.stats[k] = clamp((st.stats[k] || 0) + o.add[k], d ? d.min || 0 : -999, d ? d.max || 100 : 999); });
+        // A rising or falling chirp when the visible meters move.
+        const net = Object.keys(o.add).filter((k) => statDef[k] && (statDef[k].hud || story.pentangle)).reduce((s, k) => s + Math.sign(o.add[k]), 0);
+        if (net) later(() => SND.play(net > 0 ? 'up' : 'down'), 160);
+      }
       if (o.setStat) Object.assign(st.stats, o.setStat);
       if (o.set) Object.assign(st.flags, o.set);
       if (o.item) addItems(o.item);
@@ -297,6 +314,7 @@
       typing = { el, text, timer: setInterval(() => {
         i += Math.max(1, Math.round(cps / 30));
         el.textContent = text.slice(0, i);
+        if (i % 3 === 0 && text[i] && text[i] !== ' ') SND.play('blip');
         if (i >= text.length) stopTyping();
       }, 1000 / 30) };
     }
@@ -309,7 +327,7 @@
         <div class="pl-actions"><button class="btn btn-primary btn-sm pl-next" type="button" data-next>Continue<span class="pl-caret" aria-hidden="true">▼</span></button></div>`;
       live(`${who && who !== 'narrator' ? nameOf(who) + ': ' : ''}${text}`);
       typeInto($('.pl-text', dlg), text);
-      const go = () => { if (typing) stopTyping(); else done(); };
+      const go = () => { if (typing) stopTyping(); else { SND.play('click'); done(); } };
       $('[data-next]', dlg).addEventListener('click', go);
       $('.pl-text', dlg).addEventListener('click', go);
       $('[data-next]', dlg).focus({ preventScroll: true });
@@ -401,11 +419,12 @@
       $$('[data-p]', dlg).forEach((b) => b.addEventListener('click', () => {
         const p = n.places[+b.dataset.p];
         st.flags[`hub:${n.id}:${p.id}`] = true;
+        SND.play('select');
         apply(p);
         go(p.next);
       }));
       const ex = $('[data-exit-hub]', dlg);
-      ex.addEventListener('click', () => { apply(n.exit); go(n.exit.next); });
+      ex.addEventListener('click', () => { SND.play('select'); apply(n.exit); go(n.exit.next); });
       const first = $$('.opt', dlg).find((b) => !b.disabled && !b.classList.contains('is-seen')) || ex;
       first.focus({ preventScroll: true });
     }
@@ -445,10 +464,12 @@
         </div>`;
       live(`${n.text} ${relaxed ? 'Activate the button.' : 'Press and hold the button until it fills.'}`);
       const btn = $('[data-hold]', dlg), fill = $('[data-fill]', dlg), ms = n.ms || 2500;
-      let t0 = 0, timer = 0, done = false;
+      let t0 = 0, timer = 0, done = false, hum = null;
       const finish = (ok) => {
         if (done) return; done = true;
         clearInterval(timer);
+        if (hum) hum.stop();
+        SND.play(ok ? 'success' : 'fail');
         btn.disabled = true;
         btn.classList.add(ok ? 'is-pass' : 'is-fail');
         apply(ok ? n.onPass : n.onFail);
@@ -461,7 +482,7 @@
         fill.style.width = (p * 100) + '%';
         if (p >= 1) finish(true);
       };
-      const begin = () => { t0 = performance.now(); timer = setInterval(tick, 30); intervals.add(timer); };
+      const begin = () => { t0 = performance.now(); hum = SND.hold(ms); timer = setInterval(tick, 30); intervals.add(timer); };
       const start = () => { if (done || t0) return; btn.classList.add('is-holding'); begin(); };
       const stop = () => { if (done || !t0) return; tick(); if (!done) finish(false); };
       if (relaxed) btn.addEventListener('click', () => { if (!t0) begin(); });
@@ -488,6 +509,7 @@
       const end = (ok) => {
         if (done) return; done = true;
         clearInterval(timer);
+        SND.play(ok ? 'success' : 'fail');
         $$('.pl-target', panel).forEach((b) => { b.disabled = true; });
         apply(ok ? n.onPass : n.onFail);
         later(() => go(ok ? n.pass : n.fail), 600);
@@ -495,6 +517,7 @@
       $$('.pl-target', panel).forEach((b) => b.addEventListener('click', () => {
         if (b.classList.contains('is-cut') || done) return;
         b.classList.add('is-cut'); b.disabled = true;
+        SND.play('cut');
         left--;
         $('[data-left]', panel).textContent = left ? `${left} left` : 'All cut!';
         const nxt = $$('.pl-target', panel).find((x) => !x.disabled);
@@ -531,7 +554,8 @@
         ${epi ? `<figure class="pl-epigraph"><blockquote>“${esc(epi.title)}”</blockquote>${epi.gloss ? `<p class="pl-gloss">${esc(epi.gloss)}</p>` : ''}<figcaption>— ${esc(epi.speaker)}</figcaption></figure>` : ''}
         <button class="btn btn-primary" type="button" data-begin>Begin<span aria-hidden="true">→</span></button></div>`, '[data-begin]');
       live(`Chapter ${ci + 1}: ${ch.title}`);
-      $('[data-begin]', panel).addEventListener('click', () => go(ch.nodes[0].id));
+      SND.play('chapter');
+      $('[data-begin]', panel).addEventListener('click', () => { SND.play('click'); SND.music(work.id); go(ch.nodes[0].id); });
     }
 
     function chapterEnd() {
@@ -540,6 +564,7 @@
       saveProg();
       const nextCh = st.ch + 1 < chapters.length ? st.ch + 1 : null;
       if (ch.lens) unlock(ch.lens.ref);
+      SND.play('lens');
       st.node = END; save();
       showPanel(`<div class="pl-card pl-lens-card">
         <p class="pl-kicker">Chapter ${st.ch + 1} complete · ${esc(ch.title)}</p>
@@ -557,6 +582,7 @@
       if (!prog.done.includes(ch.id)) prog.done.push(ch.id);
       saveProg();
       st.over = true; save();
+      SND.play('ending');
       const shown = story.stats.filter((s) => s.hud);
       showPanel(`<div class="pl-card pl-end-card">
         <p class="pl-kicker">The End · ${esc(story.title)}</p>
@@ -618,6 +644,7 @@
     }
     let drawerOpener = null;
     function openDrawer(open) {
+      SND.play(open ? 'page' : 'close');
       drawer.hidden = !open;
       $('[data-journal]').setAttribute('aria-expanded', String(open));
       if (open) { drawerOpener = document.activeElement; renderDrawer(); $('[data-dtab][aria-selected="true"]', drawer).focus(); }
@@ -646,13 +673,37 @@
     pop.addEventListener('change', (e) => {
       if (e.target.name === 'pl-speed') settings.speed = e.target.value;
       if (e.target.matches('[data-relaxed]')) settings.relaxed = e.target.checked;
+      if (e.target.matches('[data-sfx]')) settings.sfx = e.target.checked;
+      if (e.target.matches('[data-music]')) settings.music = e.target.checked;
       store.set(SETTINGS_KEY, settings);
+      syncSound();
     });
+
+    /* ---------- sound on/off ---------- */
+    const muteBtn = $('[data-mute]');
+    function syncSound() {
+      SND.set({ sfx: settings.sfx, music: settings.music });
+      if (settings.music) SND.music(work.id);
+      const on = settings.sfx || settings.music;
+      muteBtn.setAttribute('aria-pressed', String(on));
+      muteBtn.setAttribute('aria-label', on ? 'Sound on (click to mute)' : 'Sound off (click to unmute)');
+      muteBtn.classList.toggle('is-muted', !on);
+      $('[data-sfx]', pop).checked = settings.sfx;
+      $('[data-music]', pop).checked = settings.music;
+    }
+    muteBtn.addEventListener('click', () => {
+      const on = !(settings.sfx || settings.music);
+      settings.sfx = on; settings.music = on;
+      store.set(SETTINGS_KEY, settings);
+      syncSound();
+      if (on) SND.play('select');
+    });
+    syncSound();
 
     /* ---------- exit, keyboard, focus trap ---------- */
     const confirmBox = $('[data-confirm]');
     let confirmOpener = null;
-    function askExit() { confirmOpener = document.activeElement; confirmBox.hidden = false; $('[data-stay]', confirmBox).focus(); }
+    function askExit() { SND.play('open'); confirmOpener = document.activeElement; confirmBox.hidden = false; $('[data-stay]', confirmBox).focus(); }
     const closeConfirm = () => { confirmBox.hidden = true; if (confirmOpener) confirmOpener.focus(); };
     $('[data-exit]').addEventListener('click', askExit);
     $('[data-stay]').addEventListener('click', closeConfirm);
@@ -726,6 +777,7 @@
 
     return {
       destroy() {
+        SND.stopMusic();
         stopTyping();
         timers.forEach(clearTimeout);
         intervals.forEach(clearInterval);

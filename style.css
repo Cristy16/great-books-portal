@@ -1026,6 +1026,10 @@ body.is-playing .page, body.is-playing .backdrop { display: none; }
 .pl-help-rows li p + p { font-size: .9rem; color: var(--ink-2); }
 .pl-help-key { display: grid; place-items: center; width: 40px; height: 40px; background: var(--sky); border: 2px solid var(--ink); font-family: var(--font-pixel); font-size: 1rem; }
 .pl-help-btn { font-family: var(--font-pixel); font-size: .95rem; }
+/* Sound toggle: speaker with waves, or with an × when muted */
+[data-mute] [data-x], [data-mute].is-muted [data-waves] { display: none; }
+[data-mute].is-muted [data-x] { display: inline; }
+[data-mute].is-muted { background: #F6D3CE; }
 
 @media (max-width: 900px) {
   .how-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 30px; }

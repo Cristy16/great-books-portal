@@ -428,8 +428,10 @@
   const animateBars = (root) => requestAnimationFrame(() => requestAnimationFrame(() => {
     $$('[data-to]', root).forEach((s) => { s.style.width = s.dataset.to + '%'; });
   }));
-  function markChoice(btn, kind) {
+  // `quiet` skips the sound (used when revealing the right answer after a miss).
+  function markChoice(btn, kind, quiet) {
     btn.classList.add(kind);
+    if (!quiet && window.SFX) window.SFX.play(kind === 'is-correct' ? 'correct' : kind === 'is-wrong' ? 'wrong' : 'select');
     const sr = $('[data-sr]', btn);
     if (sr) sr.textContent = kind === 'is-correct' ? ' (correct)' : kind === 'is-wrong' ? ' (incorrect)' : ' (your choice)';
   }
@@ -645,7 +647,7 @@
       if (ok) { right++; dist = Math.max(0, dist - g.reelPerCorrect); tension = Math.max(0, tension - g.relaxPerCorrect); markChoice(btn, 'is-correct'); }
       else {
         wrong++; tension = Math.min(100, tension + g.tensionPerWrong); markChoice(btn, 'is-wrong');
-        const good = $$('.opt', stage)[q.answer]; if (good) markChoice(good, 'is-correct');
+        const good = $$('.opt', stage)[q.answer]; if (good) markChoice(good, 'is-correct', true);
       }
       lockOptions(stage);
       $('[data-sea]', stage).innerHTML = seaHTML('play');

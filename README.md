@@ -26,6 +26,7 @@ The site uses plain HTML, CSS and JavaScript. It has no frameworks and no build 
 | `style.css` | Design tokens and layout | Designers |
 | `art.js` | The voxel illustration engine, scenes, story backdrops and characters | Optional |
 | `story.js` | The Story Mode engine (runs `stories.js`) | Developers |
+| `sound.js` | Story Mode sound: chiptune effects and a music theme for each world, generated live with the Web Audio API (no audio files). Players can mute it or switch effects/music off in Settings | Optional |
 | `app.js` | Routing, search and filter, the carousel and the four mini-games | Developers |
 
 ## Editing content (no coding needed)
